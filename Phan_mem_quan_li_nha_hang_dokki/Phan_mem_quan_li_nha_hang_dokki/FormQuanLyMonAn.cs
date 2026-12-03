@@ -1,103 +1,42 @@
 namespace Phan_mem_quan_li_nha_hang_dokki;
 
-public class FormQuanLyMonAn : Form
+public partial class FormQuanLyMonAn : Form
 {
-    private DataGridView grid = null!;
-    private TextBox search = null!;
-    private ComboBox cbCategory = null!;
-
     public FormQuanLyMonAn()
     {
-        FormUi.StyleForm(this, "DOKKI | Quản lý món ăn");
+        InitializeComponent();
         WindowState = FormWindowState.Maximized;
-        BuildView();
-        DokkiStore.DataChanged += ReloadGrid;
+        Load += FormQuanLyMonAn_Load;
         FormClosed += (_, _) => DokkiStore.DataChanged -= ReloadGrid;
     }
 
-    private void BuildView()
+    private void FormQuanLyMonAn_Load(object? sender, EventArgs e)
     {
-        var header = FormUi.Header("Thực đơn món ăn", "Quản lý 35 món ăn toàn hệ thống kinh doanh — Chi nhánh DOKKI EPU");
-        var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(28, 8, 28, 20) };
-
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 52, WrapContents = false };
-        search = FormUi.SearchBox();
-        search.Width = 320;
-        search.PlaceholderText = "  🔍 Tìm tên hoặc mã món ăn...";
-        search.TextChanged += (_, _) => ReloadGrid();
-
-        cbCategory = new ComboBox { Width = 260, Height = 36, DropDownStyle = ComboBoxStyle.DropDownList, Font = FormUi.BodyFont, Margin = new Padding(4) };
+        cbCategory.Items.Clear();
         cbCategory.Items.Add("Tất cả danh mục");
-        foreach (var cat in DokkiStore.Categories)
-        {
-            cbCategory.Items.Add(cat.Name);
-        }
+        foreach (var category in DokkiStore.Categories)
+            cbCategory.Items.Add(category.Name);
         cbCategory.SelectedIndex = 0;
-        cbCategory.SelectedIndexChanged += (_, _) => ReloadGrid();
 
-        var add = FormUi.Button("+ Thêm món mới", FormUi.Red, 145);
-        add.Click += (_, _) =>
-        {
-            using var f = new FormThemMonAn();
-            f.ShowDialog(this);
-        };
-
-        var btnToggle = FormUi.Button("Đổi trạng thái", FormUi.Blue, 130);
-        btnToggle.Click += (_, _) => ToggleSelectedFoodStatus();
-
-        toolbar.Controls.Add(search);
-        toolbar.Controls.Add(cbCategory);
-        toolbar.Controls.Add(add);
-        toolbar.Controls.Add(btnToggle);
-
-        grid = FormUi.Grid();
-        grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        grid.ScrollBars = ScrollBars.Vertical; // Tự động vừa khít 100% chiều ngang, không cần kéo tay
-
-        var colCode = new DataGridViewTextBoxColumn { Name = "Code", HeaderText = "Mã món", FillWeight = 50, MinimumWidth = 75 };
-        var colName = new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Tên món ăn", FillWeight = 160, MinimumWidth = 180 };
-        var colCategory = new DataGridViewTextBoxColumn { Name = "Category", HeaderText = "Danh mục", FillWeight = 110, MinimumWidth = 130 };
-        var colPrice = new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "Giá bán", FillWeight = 70, MinimumWidth = 90 };
-        var colUnit = new DataGridViewTextBoxColumn { Name = "Unit", HeaderText = "Đơn vị tính", FillWeight = 60, MinimumWidth = 80 };
-        var colStatus = new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Trạng thái", FillWeight = 65, MinimumWidth = 85 };
-
-        grid.Columns.AddRange(colCode, colName, colCategory, colPrice, colUnit, colStatus);
-
-        var bodyLayout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = FormUi.Background,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty
-        };
-        bodyLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        bodyLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));
-        bodyLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        bodyLayout.Controls.Add(toolbar, 0, 0);
-        bodyLayout.Controls.Add(grid, 0, 1);
-
-        body.Controls.Add(bodyLayout);
-
-        var pageLayout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = FormUi.Background,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty
-        };
-        pageLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        pageLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88F));
-        pageLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        pageLayout.Controls.Add(header, 0, 0);
-        pageLayout.Controls.Add(body, 0, 1);
-        Controls.Add(pageLayout);
-
+        DokkiStore.DataChanged += ReloadGrid;
         ReloadGrid();
     }
+
+    private void search_TextChanged(object? sender, EventArgs e) => ReloadGrid();
+
+    private void cbCategory_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (cbCategory.SelectedIndex >= 0)
+            ReloadGrid();
+    }
+
+    private void btnAdd_Click(object? sender, EventArgs e)
+    {
+        using var form = new FormThemMonAn();
+        form.ShowDialog(this);
+    }
+
+    private void btnToggle_Click(object? sender, EventArgs e) => ToggleSelectedFoodStatus();
 
     private void ReloadGrid()
     {

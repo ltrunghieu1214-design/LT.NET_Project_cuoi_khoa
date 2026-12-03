@@ -12,8 +12,6 @@ namespace Phan_mem_quan_li_nha_hang_dokki
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
             Application.Run(new FrmDangNhap());
-            //Application.Run(new FrmNhanVien());
-            //Application.Run(new FrmTaiKhoan());
         }
     }
 }
