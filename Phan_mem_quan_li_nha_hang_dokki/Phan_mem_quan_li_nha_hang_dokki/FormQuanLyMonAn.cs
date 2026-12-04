@@ -7,19 +7,13 @@ public partial class FormQuanLyMonAn : Form
         InitializeComponent();
         WindowState = FormWindowState.Maximized;
         Load += FormQuanLyMonAn_Load;
-        FormClosed += (_, _) => DokkiStore.DataChanged -= ReloadGrid;
+        FormClosed += (_, _) => DokkiStore.DataChanged -= ReloadAllData;
     }
 
     private void FormQuanLyMonAn_Load(object? sender, EventArgs e)
     {
-        cbCategory.Items.Clear();
-        cbCategory.Items.Add("Tất cả danh mục");
-        foreach (var category in DokkiStore.Categories)
-            cbCategory.Items.Add(category.Name);
-        cbCategory.SelectedIndex = 0;
-
-        DokkiStore.DataChanged += ReloadGrid;
-        ReloadGrid();
+        DokkiStore.DataChanged += ReloadAllData;
+        ReloadAllData();
     }
 
     private void search_TextChanged(object? sender, EventArgs e) => ReloadGrid();
@@ -37,6 +31,17 @@ public partial class FormQuanLyMonAn : Form
     }
 
     private void btnToggle_Click(object? sender, EventArgs e) => ToggleSelectedFoodStatus();
+
+    private void ReloadAllData()
+    {
+        var selectedCategory = cbCategory.SelectedItem?.ToString();
+        cbCategory.Items.Clear();
+        cbCategory.Items.Add("Tất cả danh mục");
+        foreach (var category in DokkiStore.Categories)
+            cbCategory.Items.Add(category.Name);
+        cbCategory.SelectedItem = cbCategory.Items.Contains(selectedCategory) ? selectedCategory : "Tất cả danh mục";
+        ReloadGrid();
+    }
 
     private void ReloadGrid()
     {
@@ -69,8 +74,16 @@ public partial class FormQuanLyMonAn : Form
         {
             var old = DokkiStore.Foods[idx];
             var newStatus = old.Status == "Đang bán" ? "Tạm hết" : "Đang bán";
-            DokkiStore.Foods[idx] = old with { Status = newStatus };
-            DokkiStore.NotifyChanged();
+            try
+            {
+                DatabaseHelper.UpdateFoodStatus(old.Code, newStatus);
+                DokkiStore.Foods[idx] = old with { Status = newStatus };
+                DokkiStore.NotifyChanged();
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex)
+            {
+                MessageBox.Show("Không thể cập nhật trạng thái món ăn: " + ex.Message, "Lỗi dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

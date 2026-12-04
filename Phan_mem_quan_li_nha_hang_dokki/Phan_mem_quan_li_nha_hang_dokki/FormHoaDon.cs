@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
+using Phan_mem_quan_li_nha_hang_dokki;
 
 namespace order
 {
@@ -32,13 +33,15 @@ namespace order
         public FormHoaDon()
         {
             InitializeComponent();
+            FormClosed += (_, _) => DokkiStore.DataChanged -= LoadDanhSachHoaDon;
         }
 
         private void FormHoaDon_Load(object? sender, EventArgs e)
         {
-            lblUser.Text = $"Nhân viên: {Session.HoTen} ({Session.ChucVu})";
+            lblUser.Text = $"Nhân viên: {Session.TenDangNhap} ({Session.Quyen})";
             cboTrangThai.SelectedIndex = 0;
             cboPTTT.SelectedIndex = 0;
+            DokkiStore.DataChanged += LoadDanhSachHoaDon;
             LoadDanhSachHoaDon();
         }
 
@@ -148,13 +151,14 @@ namespace order
                 {
                     string gioVao = FormatTimeValue(row["GioVao"]);
                     string gioRa = hasGioRaCol ? FormatTimeValue(row["GioRa"]) : "";
-                    thoiGian = string.IsNullOrEmpty(gioRa) ? gioVao : $"{gioVao} - {gioRa}";
+                    if (!string.IsNullOrEmpty(gioVao) || !string.IsNullOrEmpty(gioRa))
+                        thoiGian = string.IsNullOrEmpty(gioRa) ? gioVao : $"{gioVao} - {gioRa}";
                 }
-                else if (hasNgayTTCol && row["NgayThanhToan"] != DBNull.Value)
+                if (string.IsNullOrEmpty(thoiGian) && hasNgayTTCol && row["NgayThanhToan"] != DBNull.Value)
                 {
                     thoiGian = FormatTimeValue(row["NgayThanhToan"]);
                 }
-                else if (hasGioTTCol)
+                if (string.IsNullOrEmpty(thoiGian) && hasGioTTCol)
                 {
                     thoiGian = FormatTimeValue(row["GioThanhToan"]);
                 }
@@ -178,6 +182,14 @@ namespace order
         {
             if (dgvHoaDon.SelectedRows.Count == 0)
             {
+                _selMaHD = "";
+                lblDetailHeader.Text = "CHỌN MỘT HÓA ĐƠN ĐỂ XEM CHI TIẾT";
+                lblDetailSub.Text = "Không có hóa đơn được chọn";
+                lblDetTamTinh.Text = "Tạm tính: 0 đ";
+                lblDetGiamGia.Text = "Giảm giá: - 0 đ";
+                lblDetVAT.Text = "Thuế VAT (8%): 0 đ";
+                lblDetTongCong.Text = "TỔNG CỘNG: 0 đ";
+                dgvChiTiet.Rows.Clear();
                 btnInLaiBill.Enabled = false;
                 return;
             }
@@ -214,7 +226,7 @@ namespace order
 
             _selThuNgan = _dtAllHoaDon.Columns.Contains("ThuNgan") && hd["ThuNgan"] != DBNull.Value
                 ? hd["ThuNgan"].ToString()!
-                : Session.HoTen;
+                : Session.TenDangNhap;
 
             _selPTTT = "Tiền mặt";
             if (_dtAllHoaDon.Columns.Contains("PhuongThucTT") && hd["PhuongThucTT"] != DBNull.Value)
@@ -222,17 +234,19 @@ namespace order
             else if (_dtAllHoaDon.Columns.Contains("HinhThucThanhToan") && hd["HinhThucThanhToan"] != DBNull.Value)
                 _selPTTT = hd["HinhThucThanhToan"].ToString()!;
 
+            _selThoiGian = "";
             if (_dtAllHoaDon.Columns.Contains("GioVao"))
             {
                 string gioVao = FormatTimeValue(hd["GioVao"]);
                 string gioRa = _dtAllHoaDon.Columns.Contains("GioRa") ? FormatTimeValue(hd["GioRa"]) : "";
-                _selThoiGian = string.IsNullOrEmpty(gioRa) ? $"Vào: {gioVao}" : $"{gioVao} - {gioRa}";
+                if (!string.IsNullOrEmpty(gioVao) || !string.IsNullOrEmpty(gioRa))
+                    _selThoiGian = string.IsNullOrEmpty(gioRa) ? $"Vào: {gioVao}" : $"{gioVao} - {gioRa}";
             }
-            else if (_dtAllHoaDon.Columns.Contains("NgayThanhToan") && hd["NgayThanhToan"] != DBNull.Value)
+            if (string.IsNullOrEmpty(_selThoiGian) && _dtAllHoaDon.Columns.Contains("NgayThanhToan") && hd["NgayThanhToan"] != DBNull.Value)
             {
                 _selThoiGian = FormatTimeValue(hd["NgayThanhToan"]);
             }
-            else if (_dtAllHoaDon.Columns.Contains("GioThanhToan"))
+            if (string.IsNullOrEmpty(_selThoiGian) && _dtAllHoaDon.Columns.Contains("GioThanhToan"))
             {
                 _selThoiGian = FormatTimeValue(hd["GioThanhToan"]);
             }

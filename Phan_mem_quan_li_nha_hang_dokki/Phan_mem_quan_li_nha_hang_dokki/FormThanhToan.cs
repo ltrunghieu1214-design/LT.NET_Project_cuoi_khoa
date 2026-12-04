@@ -1,10 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Drawing.Printing;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
+using Phan_mem_quan_li_nha_hang_dokki;
 
 namespace order
 {
@@ -44,7 +44,7 @@ namespace order
 
             this.Text = $"THANH TOÁN HÓA ĐƠN - {_tenBan.ToUpper()} ({_maHD})";
             lblHeader.Text = $"THANH TOÁN & IN HÓA ĐƠN   |   {_tenBan.ToUpper()}   |   MÃ HĐ: {_maHD}";
-            lblThuNgan.Text = $"Thu ngân: {Session.HoTen}";
+            lblThuNgan.Text = $"Thu ngân: {Session.TenDangNhap}";
             lblQRInfo.Text = $"THANH TOÁN CHUYỂN KHOẢN / QUẸT THẺ\n\nNgân hàng: VIETCOMBANK - STK: 9988776655\nChủ TK: DOKKI BUFFET VIETNAM\nNội dung CK: TT {_maHD} {_tenBan}";
             cboGiamGia.SelectedIndex = 0;
 
@@ -220,59 +220,30 @@ namespace order
                 return;
             }
 
-            DataTable dtSchema = DataProvider.ExecuteQuery("SELECT TOP 1 * FROM dbo.HoaDon WHERE MaHoaDon = @MaHD",
-                new[] { new SqlParameter("@MaHD", _maHD) });
-
-            List<string> setClauses = new List<string>
+            try
             {
-                "TenKhach = @TenKhach",
-                "TamTinh = @TamTinh",
-                "TienVAT = @TienVAT",
-                "TongTien = @TongTien",
-                "TrangThai = N'Đã thanh toán'"
-            };
-
-            List<SqlParameter> parameters = new List<SqlParameter>
-            {
-                new SqlParameter("@TenKhach", string.IsNullOrWhiteSpace(txtTenKhach.Text) ? "Khách lẻ" : txtTenKhach.Text.Trim()),
-                new SqlParameter("@TamTinh", _tamTinh),
-                new SqlParameter("@TienVAT", _tienVAT),
-                new SqlParameter("@TongTien", _tongPhaiTra),
-                new SqlParameter("@MaHD", _maHD)
-            };
-
-            if (dtSchema.Columns.Contains("GiamGia"))
-            {
-                setClauses.Add("GiamGia = @GiamGia");
-                parameters.Add(new SqlParameter("@GiamGia", _tienGiamGia));
+                DataProvider.ExecuteNonQuery(
+                    "EXEC dbo.sp_ThanhToanHoaDon @MaHD, @SoBan, @TenKhach, @TamTinh, @GiamGia, @PhanTramVAT, @TienVAT, @TongTien, @PhuongThucTT, @ThuNgan",
+                    new[]
+                    {
+                        new SqlParameter("@MaHD", _maHD),
+                        new SqlParameter("@SoBan", _soBan),
+                        new SqlParameter("@TenKhach", string.IsNullOrWhiteSpace(txtTenKhach.Text) ? "Khách lẻ" : txtTenKhach.Text.Trim()),
+                        new SqlParameter("@TamTinh", _tamTinh),
+                        new SqlParameter("@GiamGia", _tienGiamGia),
+                        new SqlParameter("@PhanTramVAT", _phanTramVAT),
+                        new SqlParameter("@TienVAT", _tienVAT),
+                        new SqlParameter("@TongTien", _tongPhaiTra),
+                        new SqlParameter("@PhuongThucTT", _phuongThucTT),
+                        new SqlParameter("@ThuNgan", Session.TenDangNhap)
+                    });
+                DokkiStore.TryRefreshFromDatabase(forceNotify: true);
             }
-            if (dtSchema.Columns.Contains("GioRa"))
+            catch (SqlException ex)
             {
-                setClauses.Add("GioRa = @GioRa");
-                bool isDateTime = dtSchema.Columns["GioRa"]!.DataType == typeof(DateTime);
-                parameters.Add(new SqlParameter("@GioRa", isDateTime ? (object)DateTime.Now : DateTime.Now.ToString("HH:mm")));
+                MessageBox.Show("Không thể hoàn tất thanh toán: " + ex.Message, "Lỗi thanh toán", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
             }
-            if (dtSchema.Columns.Contains("PhuongThucTT"))
-            {
-                setClauses.Add("PhuongThucTT = @PTTT");
-                parameters.Add(new SqlParameter("@PTTT", _phuongThucTT));
-            }
-            else if (dtSchema.Columns.Contains("HinhThucThanhToan"))
-            {
-                setClauses.Add("HinhThucThanhToan = @PTTT");
-                parameters.Add(new SqlParameter("@PTTT", _phuongThucTT));
-            }
-
-            string sqlUpdateHD = $"UPDATE dbo.HoaDon SET {string.Join(", ", setClauses)} WHERE MaHoaDon = @MaHD";
-            DataProvider.ExecuteNonQuery(sqlUpdateHD, parameters.ToArray());
-
-            DataProvider.ExecuteNonQuery(
-                "UPDATE dbo.BanAn SET TrangThai = N'Trống' WHERE SoBan = @SoBan",
-                new[] { new SqlParameter("@SoBan", _soBan) });
-
-            DataProvider.ExecuteNonQuery(
-                "INSERT INTO dbo.NhatKyHoatDong (NoiDung) VALUES (@NoiDung)",
-                new[] { new SqlParameter("@NoiDung", $"[{_tenBan}] Thanh toán HĐ {_maHD} ({_phuongThucTT}): {_tongPhaiTra:N0} đ") });
 
             DialogResult printAsk = MessageBox.Show(
                 $"Thanh toán thành công hóa đơn {_maHD}!\nTổng tiền: {_tongPhaiTra:N0} đ  |  Tiền thừa: {Math.Max(0, _tienThua):N0} đ\n\nBạn có muốn xem trước / in hóa đơn nhiệt K80 không?",
@@ -334,7 +305,7 @@ namespace order
             g.DrawString($"Mã HĐ   : {_maHD}", fRegular, Brushes.Black, left, y); y += 15;
             g.DrawString($"Bàn     : {_tenBan}", fBold, Brushes.Black, left, y); y += 15;
             g.DrawString($"Giờ vào : {_gioVao}  -  Ra: {DateTime.Now:HH:mm}", fRegular, Brushes.Black, left, y); y += 15;
-            g.DrawString($"Thu ngân: {Session.HoTen}", fRegular, Brushes.Black, left, y); y += 15;
+            g.DrawString($"Thu ngân: {Session.TenDangNhap}", fRegular, Brushes.Black, left, y); y += 15;
             g.DrawString($"Khách   : {txtTenKhach.Text}", fRegular, Brushes.Black, left, y); y += 18;
 
             g.DrawString("------------------------------------------", fRegular, Brushes.Black, left, y); y += 14;

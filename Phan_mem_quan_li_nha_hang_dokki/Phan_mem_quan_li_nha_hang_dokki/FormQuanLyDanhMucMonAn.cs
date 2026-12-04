@@ -64,7 +64,7 @@ public partial class FormQuanLyDanhMucMonAn : Form
                 c.Name.Contains(f.Category, StringComparison.OrdinalIgnoreCase) ||
                 f.Category.Contains(c.Name, StringComparison.OrdinalIgnoreCase)
             );
-            var displayCount = count > 0 ? $"{count} món" : $"{c.Count} món";
+            var displayCount = $"{count} món";
             gridCategories.Rows.Add(c.Code, c.Name, displayCount, c.Note, c.Status);
         }
 
@@ -120,8 +120,16 @@ public partial class FormQuanLyDanhMucMonAn : Form
         {
             var old = DokkiStore.Categories[idx];
             var newStatus = old.Status == "Đang phục vụ" ? "Tạm ẩn" : "Đang phục vụ";
-            DokkiStore.Categories[idx] = old with { Status = newStatus };
-            DokkiStore.NotifyChanged();
+            try
+            {
+                DatabaseHelper.UpdateCategoryStatus(old.Code, newStatus);
+                DokkiStore.Categories[idx] = old with { Status = newStatus };
+                DokkiStore.NotifyChanged();
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex)
+            {
+                MessageBox.Show("Không thể cập nhật trạng thái danh mục: " + ex.Message, "Lỗi dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

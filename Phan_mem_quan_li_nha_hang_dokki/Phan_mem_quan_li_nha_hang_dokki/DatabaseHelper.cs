@@ -22,7 +22,7 @@ public static class DatabaseHelper
 
     /// <summary>
     /// Bổ sung cột ngày thanh toán cho database cũ được tạo trước khi schema được cập nhật.
-    /// Database mới chạy DokkiDatabase.sql sẽ không cần thay đổi gì.
+    /// Database mới chạy QLThucDonVaBan.sql sẽ không cần thay đổi gì.
     /// </summary>
     public static void EnsureHoaDonDateColumn()
     {
@@ -61,7 +61,11 @@ public static class DatabaseHelper
         using var conn = GetConnection();
         conn.Open();
         using var cmd = new SqlCommand(
-            "SELECT MaDanhMuc, TenDanhMuc, SoLuongMon, GhiChu, TrangThai FROM dbo.DanhMuc ORDER BY MaDanhMuc", conn);
+            "SELECT d.MaDanhMuc, d.TenDanhMuc, COUNT(m.MaMon) AS SoLuongMon, d.GhiChu, d.TrangThai " +
+            "FROM dbo.DanhMuc AS d " +
+            "LEFT JOIN dbo.MonAn AS m ON m.DanhMuc = d.TenDanhMuc " +
+            "GROUP BY d.MaDanhMuc, d.TenDanhMuc, d.GhiChu, d.TrangThai " +
+            "ORDER BY d.MaDanhMuc", conn);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -266,6 +270,17 @@ public static class DatabaseHelper
         cmd.ExecuteNonQuery();
     }
 
+    public static void UpdateBookingStatus(string code, string newStatus)
+    {
+        using var conn = GetConnection();
+        conn.Open();
+        using var cmd = new SqlCommand(
+            "UPDATE dbo.DatBan SET TrangThai = @tt WHERE MaDatBan = @ma", conn);
+        cmd.Parameters.AddWithValue("@tt", newStatus);
+        cmd.Parameters.AddWithValue("@ma", code);
+        cmd.ExecuteNonQuery();
+    }
+
     // ================================================================
     //  HÓA ĐƠN
     // ================================================================
@@ -367,34 +382,98 @@ public static class DatabaseHelper
     {
         using var conn = GetConnection();
         conn.Open();
-        using var cmd = new SqlCommand(
-            "SELECT " +
-            "ISNULL(SUM(CASE WHEN TrangThai = N'Đã thanh toán' " +
-            "AND NgayThanhToan >= CAST(GETDATE() AS DATE) " +
-            "AND NgayThanhToan < DATEADD(DAY, 1, CAST(GETDATE() AS DATE)) THEN TongTien ELSE 0 END), 0), " +
-            "COUNT(CASE WHEN TrangThai = N'Đã thanh toán' " +
-            "AND NgayThanhToan >= CAST(GETDATE() AS DATE) " +
-            "AND NgayThanhToan < DATEADD(DAY, 1, CAST(GETDATE() AS DATE)) THEN 1 END), " +
-            "(SELECT COUNT(*) FROM dbo.BanAn), " +
-            "(SELECT COUNT(*) FROM dbo.BanAn WHERE TrangThai = N'Đang phục vụ'), " +
-            "(SELECT COUNT(*) FROM dbo.MonAn WHERE TrangThai = N'Đang bán') " +
-            "FROM dbo.HoaDon; " +
-            "SELECT d.TenDanhMuc, COUNT(m.MaMon) " +
-            "FROM dbo.DanhMuc AS d LEFT JOIN dbo.MonAn AS m ON m.DanhMuc = d.TenDanhMuc " +
-            "GROUP BY d.TenDanhMuc ORDER BY d.TenDanhMuc; " +
-            "SELECT TrangThai, COUNT(*) FROM dbo.BanAn GROUP BY TrangThai ORDER BY TrangThai; " +
-            "SELECT TOP (30) MaDatBan, GioHen, TenKhach, SoDienThoai, SoNguoi, TenBan, TrangThai " +
-            "FROM dbo.DatBan " +
-            "WHERE TrangThai NOT IN (N'Đã hủy', N'Đã nhận bàn') " +
-            "ORDER BY TRY_CONVERT(time(0), GioHen), MaDatBan;", conn);
 
+        bool hasSoBan = false, hasGioVao = false, hasPttt = false;
+        using (var schemaCmd = new SqlCommand("SELECT TOP 0 * FROM dbo.HoaDon", conn))
+        using (var schemaReader = schemaCmd.ExecuteReader())
+        {
+            var cols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < schemaReader.FieldCount; i++)
+                cols.Add(schemaReader.GetName(i));
+            hasSoBan = cols.Contains("SoBan");
+            hasGioVao = cols.Contains("GioVao");
+            hasPttt = cols.Contains("PhuongThucTT");
+        }
+
+        var tableExpr = hasSoBan ? "ISNULL(b.TenBan, hd.TenBan)" : "hd.TenBan";
+        var joinBan = hasSoBan ? "LEFT JOIN dbo.BanAn AS b ON hd.SoBan = b.SoBan" : "";
+        var gioVaoExpr = hasGioVao ? "ISNULL(NULLIF(LTRIM(RTRIM(hd.GioVao)), N''), hd.GioThanhToan)" : "hd.GioThanhToan";
+        var ptttExpr = hasPttt ? "ISNULL(NULLIF(LTRIM(RTRIM(hd.PhuongThucTT)), N''), N'Tiền mặt')" : "N'Tiền mặt'";
+
+        var sql = $@"
+            SELECT
+                ISNULL(SUM(CASE WHEN TrangThai = N'Đã thanh toán' THEN TongTien ELSE 0 END), 0),
+                COUNT(CASE WHEN TrangThai = N'Đã thanh toán' THEN 1 END),
+                ISNULL(SUM(CASE WHEN TrangThai = N'Đã thanh toán'
+                    AND NgayThanhToan >= CAST(GETDATE() AS DATE)
+                    AND NgayThanhToan < DATEADD(DAY, 1, CAST(GETDATE() AS DATE)) THEN TongTien ELSE 0 END), 0),
+                COUNT(CASE WHEN TrangThai = N'Đã thanh toán'
+                    AND NgayThanhToan >= CAST(GETDATE() AS DATE)
+                    AND NgayThanhToan < DATEADD(DAY, 1, CAST(GETDATE() AS DATE)) THEN 1 END),
+                ISNULL(SUM(CASE WHEN TrangThai = N'Chưa thanh toán' THEN TongTien ELSE 0 END), 0),
+                COUNT(CASE WHEN TrangThai = N'Chưa thanh toán' THEN 1 END),
+                (SELECT COUNT(*) FROM dbo.BanAn),
+                (SELECT COUNT(*) FROM dbo.BanAn WHERE TrangThai = N'Đang phục vụ'),
+                (SELECT COUNT(*) FROM dbo.MonAn WHERE TrangThai = N'Đang bán'),
+                (SELECT COUNT(*) FROM dbo.MonAn),
+                (SELECT COUNT(*) FROM dbo.DanhMuc WHERE TrangThai = N'Đang phục vụ')
+            FROM dbo.HoaDon;
+
+            SELECT d.TenDanhMuc, COUNT(m.MaMon)
+            FROM dbo.DanhMuc AS d
+            LEFT JOIN dbo.MonAn AS m ON m.DanhMuc = d.TenDanhMuc
+            GROUP BY d.TenDanhMuc
+            ORDER BY COUNT(m.MaMon) DESC, d.TenDanhMuc;
+
+            SELECT TrangThai, COUNT(*)
+            FROM dbo.BanAn
+            GROUP BY TrangThai
+            ORDER BY TrangThai;
+
+            SELECT TOP (30) MaDatBan, GioHen, TenKhach, SoDienThoai, SoNguoi, TenBan, TrangThai
+            FROM dbo.DatBan
+            WHERE TrangThai NOT IN (N'Đã hủy', N'Đã nhận bàn', N'Đang phục vụ')
+            ORDER BY TRY_CONVERT(time(0), GioHen), MaDatBan;
+
+            SELECT TOP (30)
+                hd.MaHoaDon,
+                {tableExpr} AS TenBanHienThi,
+                {gioVaoExpr} AS GioVao,
+                hd.TenKhach,
+                ISNULL((SELECT SUM(ct.SoLuong) FROM dbo.HoaDonChiTiet AS ct WHERE ct.MaHoaDon = hd.MaHoaDon), 0) AS SoMon,
+                hd.TongTien
+            FROM dbo.HoaDon AS hd
+            {joinBan}
+            WHERE hd.TrangThai = N'Chưa thanh toán'
+            ORDER BY hd.NgayThanhToan DESC, hd.MaHoaDon DESC;
+
+            SELECT TOP (20)
+                hd.MaHoaDon,
+                hd.NgayThanhToan,
+                hd.GioThanhToan,
+                {tableExpr} AS TenBanHienThi,
+                hd.TenKhach,
+                {ptttExpr} AS PhuongThucTT,
+                hd.TongTien
+            FROM dbo.HoaDon AS hd
+            {joinBan}
+            WHERE hd.TrangThai = N'Đã thanh toán'
+            ORDER BY hd.NgayThanhToan DESC, hd.MaHoaDon DESC;";
+
+        using var cmd = new SqlCommand(sql, conn);
         using var reader = cmd.ExecuteReader();
         reader.Read();
-        var revenueToday = reader.GetDecimal(0);
-        var paidBillsToday = reader.GetInt32(1);
-        var totalTables = reader.GetInt32(2);
-        var servingTables = reader.GetInt32(3);
-        var activeMenuItems = reader.GetInt32(4);
+        var totalRevenue = reader.GetDecimal(0);
+        var totalPaidBills = reader.GetInt32(1);
+        var revenueToday = reader.GetDecimal(2);
+        var paidBillsToday = reader.GetInt32(3);
+        var servingOrderAmount = reader.GetDecimal(4);
+        var servingOrderCount = reader.GetInt32(5);
+        var totalTables = reader.GetInt32(6);
+        var servingTables = reader.GetInt32(7);
+        var activeMenuItems = reader.GetInt32(8);
+        var totalMenuItems = reader.GetInt32(9);
+        var activeCategories = reader.GetInt32(10);
 
         var categories = new List<DashboardCategoryCount>();
         if (reader.NextResult())
@@ -426,15 +505,56 @@ public static class DatabaseHelper
             }
         }
 
+        var servingOrders = new List<DashboardServingOrderItem>();
+        if (reader.NextResult())
+        {
+            while (reader.Read())
+            {
+                servingOrders.Add(new DashboardServingOrderItem(
+                    reader.GetString(0),
+                    reader.IsDBNull(1) ? "" : reader.GetString(1),
+                    reader.IsDBNull(2) ? "" : reader.GetString(2),
+                    reader.IsDBNull(3) ? "Khách lẻ" : reader.GetString(3),
+                    reader.GetInt32(4),
+                    reader.GetDecimal(5)));
+            }
+        }
+
+        var recentBills = new List<DashboardRecentBillItem>();
+        if (reader.NextResult())
+        {
+            while (reader.Read())
+            {
+                var paidTime = reader.IsDBNull(1)
+                    ? (reader.IsDBNull(2) ? "" : reader.GetString(2))
+                    : reader.GetDateTime(1).ToString("dd/MM HH:mm");
+                recentBills.Add(new DashboardRecentBillItem(
+                    reader.GetString(0),
+                    paidTime,
+                    reader.IsDBNull(3) ? "" : reader.GetString(3),
+                    reader.IsDBNull(4) ? "Khách lẻ" : reader.GetString(4),
+                    reader.IsDBNull(5) ? "Tiền mặt" : reader.GetString(5),
+                    reader.GetDecimal(6)));
+            }
+        }
+
         return new DashboardSummary(
+            totalRevenue,
+            totalPaidBills,
             revenueToday,
             paidBillsToday,
+            servingOrderAmount,
+            servingOrderCount,
             totalTables,
             servingTables,
             activeMenuItems,
+            totalMenuItems,
+            activeCategories,
             categories,
             tableStatuses,
-            bookings);
+            bookings,
+            servingOrders,
+            recentBills);
     }
 }
 

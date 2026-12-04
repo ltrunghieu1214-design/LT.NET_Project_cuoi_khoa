@@ -13,7 +13,39 @@ public partial class FormQuanLyBanAnVaDatBan : Form
     private void FormQuanLyBanAnVaDatBan_Load(object? sender, EventArgs e)
     {
         DokkiStore.DataChanged += ReloadAllData;
+        ConfigureBookingActions();
+        DokkiStore.TryRefreshFromDatabase();
         ReloadAllData();
+    }
+
+    private void ConfigureBookingActions()
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Xác nhận đặt bàn", null, (_, _) => UpdateSelectedBookingStatus("Đã xác nhận"));
+        menu.Items.Add("Khách đã nhận bàn (Mở bàn)", null, (_, _) => UpdateSelectedBookingStatus("Đã nhận bàn"));
+        menu.Items.Add("Hủy đặt bàn", null, (_, _) => UpdateSelectedBookingStatus("Đã hủy"));
+        gridBookings.ContextMenuStrip = menu;
+        gridBookings.CellDoubleClick += (_, e) =>
+        {
+            if (e.RowIndex >= 0)
+                menu.Show(Cursor.Position);
+        };
+    }
+
+    private void UpdateSelectedBookingStatus(string newStatus)
+    {
+        if (gridBookings.SelectedRows.Count == 0) return;
+        var code = gridBookings.SelectedRows[0].Cells[0].Value?.ToString();
+        if (string.IsNullOrWhiteSpace(code)) return;
+
+        try
+        {
+            DokkiStore.UpdateBookingStatus(code, newStatus);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Không thể cập nhật trạng thái đặt bàn: " + ex.Message, "Lỗi dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void btnAddBooking_Click(object? sender, EventArgs e)

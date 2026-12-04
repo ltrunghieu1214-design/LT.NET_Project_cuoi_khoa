@@ -68,6 +68,56 @@ public static class DokkiStore
     // ================================================================
     //  LOAD DỮ LIỆU TỪ DATABASE
     // ================================================================
+    public static void RefreshFromDatabase(bool forceNotify = false)
+    {
+        var categories = DatabaseHelper.LoadCategories();
+        var foods = DatabaseHelper.LoadFoods();
+        var tables = DatabaseHelper.LoadTables();
+        var bookings = DatabaseHelper.LoadBookings();
+        var bills = DatabaseHelper.LoadBills();
+        var activities = DatabaseHelper.LoadActivities();
+        var todayRevenue = DatabaseHelper.GetTodayRevenue();
+        var changed = forceNotify ||
+            !Categories.SequenceEqual(categories) ||
+            !Foods.SequenceEqual(foods) ||
+            !Tables.SequenceEqual(tables) ||
+            !Bookings.SequenceEqual(bookings) ||
+            !Bills.SequenceEqual(bills) ||
+            !Activities.SequenceEqual(activities) ||
+            TodayRevenue != todayRevenue;
+
+        Categories.Clear();
+        Categories.AddRange(categories);
+        Foods.Clear();
+        Foods.AddRange(foods);
+        Tables.Clear();
+        Tables.AddRange(tables);
+        Bookings.Clear();
+        Bookings.AddRange(bookings);
+        Bills.Clear();
+        Bills.AddRange(bills);
+        Activities.Clear();
+        Activities.AddRange(activities);
+        TodayRevenue = todayRevenue;
+        IsDbConnected = true;
+
+        if (changed)
+            NotifyChanged();
+    }
+
+    public static bool TryRefreshFromDatabase(bool forceNotify = false)
+    {
+        try
+        {
+            RefreshFromDatabase(forceNotify);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static void LoadFromDatabase()
     {
         var connError = DatabaseHelper.TestConnection();
@@ -86,40 +136,20 @@ public static class DokkiStore
             // Tương thích với database cũ chưa có cột NgayThanhToan.
             DatabaseHelper.EnsureHoaDonDateColumn();
 
-            // Load tất cả dữ liệu từ SQL Server
-            Categories.AddRange(DatabaseHelper.LoadCategories());
-            Foods.AddRange(DatabaseHelper.LoadFoods());
-            Tables.AddRange(DatabaseHelper.LoadTables());
-            Bookings.AddRange(DatabaseHelper.LoadBookings());
-            Bills.AddRange(DatabaseHelper.LoadBills());
-            Activities.AddRange(DatabaseHelper.LoadActivities());
-            TodayRevenue = DatabaseHelper.GetTodayRevenue();
-
-            // Tạo active orders cho các bàn đang phục vụ
-            foreach (var t in Tables.Where(t => t.Status == "Đang phục vụ"))
-            {
-                var o = new ActiveTableOrder
-                {
-                    TableNumber = t.Number,
-                    CustomerName = $"Khách bàn {t.Number:00}",
-                    AdultCount = 3,
-                    ChildCount = 1
-                };
-                o.Details.Add(new OrderDetailItem { FoodCode = "MA001", FoodName = "Ba chỉ bò Mỹ cuộn", UnitPrice = 89000, Quantity = 2 });
-                o.Details.Add(new OrderDetailItem { FoodCode = "MA012", FoodName = "Viên phô mai trứng muối tan chảy", UnitPrice = 59000, Quantity = 1 });
-                ActiveOrders[t.Number] = o;
-            }
+            RefreshFromDatabase();
         }
         catch (Exception ex)
         {
             IsDbConnected = false;
-            Application.Idle += (s, e) =>
+            EventHandler? showLoadError = null;
+            showLoadError = (_, _) =>
             {
-                Application.Idle -= (s2, e2) => { };
+                Application.Idle -= showLoadError;
                 MessageBox.Show(
-                    $"Lỗi khi tải dữ liệu từ database:\n\n{ex.Message}\n\nVui lòng kiểm tra file DokkiDatabase.sql đã được chạy chưa.",
+                    $"Lỗi khi tải dữ liệu từ database:\n\n{ex.Message}\n\nVui lòng kiểm tra file QLThucDonVaBan.sql đã được chạy chưa.",
                     "Lỗi Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
             };
+            Application.Idle += showLoadError;
         }
     }
 
@@ -130,7 +160,7 @@ public static class DokkiStore
             "Không thể kết nối đến SQL Server!\n\n" +
             "Vui lòng kiểm tra:\n" +
             "  1. SQL Server đang chạy\n" +
-            "  2. Database 'DokkiRestaurant' đã được tạo (chạy DokkiDatabase.sql)\n" +
+            "  2. Database 'DokkiRestaurant' đã được tạo (chạy QLThucDonVaBan.sql)\n" +
             "  3. Connection string trong DatabaseHelper.cs\n\n" +
             "Ứng dụng sẽ chạy với dữ liệu trống.",
             "Lỗi kết nối Database", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -212,7 +242,42 @@ public static class DokkiStore
             var old = Tables[idx];
             Tables[idx] = old with { Status = newStatus };
             if (IsDbConnected)
+            {
                 DatabaseHelper.UpdateTableStatus(tableNumber, newStatus);
+                DatabaseHelper.InsertActivity($"[Bàn ăn] {old.Name} -> {newStatus}");
+            }
+            Activities.Insert(0, $"  {DateTime.Now:HH:mm}   [Bàn ăn] {old.Name} -> {newStatus}");
+            NotifyChanged();
+        }
+    }
+
+    public static void UpdateBookingStatus(string code, string newStatus)
+    {
+        var idx = Bookings.FindIndex(b => b.Code == code);
+        if (idx < 0) return;
+
+        var old = Bookings[idx];
+        Bookings[idx] = old with { Status = newStatus };
+        if (IsDbConnected)
+        {
+            DatabaseHelper.UpdateBookingStatus(code, newStatus);
+            DatabaseHelper.InsertActivity($"[Đặt bàn] {old.Code} ({old.Guest}) -> {newStatus}");
+        }
+        Activities.Insert(0, $"  {DateTime.Now:HH:mm}   [Đặt bàn] {old.Code} ({old.Guest}) -> {newStatus}");
+
+        var tableNum = int.TryParse(old.Table.Replace("Bàn", "", StringComparison.OrdinalIgnoreCase).Trim(), out var n) ? n : 0;
+        if (tableNum > 0)
+        {
+            var tableStatus = newStatus switch
+            {
+                "Đã nhận bàn" or "Đang phục vụ" => "Đang phục vụ",
+                "Đã hủy" => "Trống",
+                _ => "Đã đặt"
+            };
+            SetTableStatus(tableNum, tableStatus);
+        }
+        else
+        {
             NotifyChanged();
         }
     }

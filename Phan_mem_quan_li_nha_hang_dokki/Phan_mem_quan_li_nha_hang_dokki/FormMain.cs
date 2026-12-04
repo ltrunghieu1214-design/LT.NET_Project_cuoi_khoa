@@ -1,3 +1,5 @@
+using order;
+
 namespace Phan_mem_quan_li_nha_hang_dokki;
 
 public sealed class FormMain : Form
@@ -5,6 +7,9 @@ public sealed class FormMain : Form
     private readonly Panel content;
     private readonly bool isAdmin;
     private readonly bool canSeeRevenue;
+    private readonly System.Windows.Forms.Timer databaseRefreshTimer = new() { Interval = 10000 };
+    private DashboardView? currentDashboard;
+    private bool databaseRefreshErrorShown;
     public bool LogoutRequested { get; private set; }
 
     public FormMain()
@@ -42,6 +47,24 @@ public sealed class FormMain : Form
         Controls.Add(shell);
 
         ShowManagementHome();
+        databaseRefreshTimer.Tick += (_, _) =>
+        {
+            try
+            {
+                DokkiStore.RefreshFromDatabase();
+                databaseRefreshErrorShown = false;
+            }
+            catch (Exception ex)
+            {
+                if (!databaseRefreshErrorShown)
+                {
+                    databaseRefreshErrorShown = true;
+                    MessageBox.Show(this, "Không thể đồng bộ dữ liệu mới nhất: " + ex.Message, "Lỗi kết nối dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        };
+        databaseRefreshTimer.Start();
+        FormClosed += (_, _) => databaseRefreshTimer.Dispose();
     }
 
     private void Navigate(string target)
@@ -57,28 +80,46 @@ public sealed class FormMain : Form
             "TABLE" => new FormQuanLyBanAnVaDatBan(),
             "FOOD" => new FormQuanLyMonAn(),
             "CATEGORY" => new FormQuanLyDanhMucMonAn(),
+            "ORDER" => new FormGoiMon(),
+            "INVOICES" => new FormHoaDon(),
+            "REVENUE" => new FormThongKeDoanhThu(),
             "STAFF" when isAdmin => new FrmNhanVien(),
             "ACCOUNTS" when isAdmin => new FrmTaiKhoan(),
             _ => null
         };
         if (form is null) return;
         using (form) form.ShowDialog(this);
+        SyncHomeFromRelatedForms();
     }
 
     private void ShowManagementHome()
     {
+        if (currentDashboard is { IsDisposed: false })
+        {
+            SyncHomeFromRelatedForms();
+            return;
+        }
+
         foreach (Control control in content.Controls.Cast<Control>().ToArray())
             control.Dispose();
         content.Controls.Clear();
-        var dashboard = new DashboardView(
+        currentDashboard = new DashboardView(
             canSeeRevenue,
-            () => Navigate("TABLE"),
+            isAdmin,
+            Navigate,
             () =>
             {
                 using var form = new FormThemDatBan();
                 form.ShowDialog(this);
+                SyncHomeFromRelatedForms();
             });
-        content.Controls.Add(dashboard);
+        content.Controls.Add(currentDashboard);
+    }
+
+    private void SyncHomeFromRelatedForms()
+    {
+        if (!DokkiStore.TryRefreshFromDatabase(forceNotify: true) && currentDashboard is { IsDisposed: false })
+            currentDashboard.RefreshDashboard();
     }
 
     private void RequestLogout()

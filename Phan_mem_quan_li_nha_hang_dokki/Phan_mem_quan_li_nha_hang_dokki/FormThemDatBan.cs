@@ -10,7 +10,11 @@ public partial class FormThemDatBan : Form
 
     private void FormThemDatBan_Load(object? sender, EventArgs e)
     {
-        txtCode.Text = $"DB{DokkiStore.Bookings.Count + 1:000}";
+        var nextNum = DokkiStore.Bookings
+            .Select(b => int.TryParse(b.Code.Replace("DB", "", StringComparison.OrdinalIgnoreCase), out var n) ? n : 0)
+            .DefaultIfEmpty(0)
+            .Max() + 1;
+        txtCode.Text = $"DB{nextNum:000}";
 
         cbPax.Items.Clear();
         for (int i = 1; i <= 20; i++)

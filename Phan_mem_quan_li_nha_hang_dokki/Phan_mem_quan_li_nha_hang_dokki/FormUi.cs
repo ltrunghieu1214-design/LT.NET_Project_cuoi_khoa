@@ -49,6 +49,7 @@ internal static class FormUi
             Font = new Font("Segoe UI", 10F, FontStyle.Bold),
             Cursor = Cursors.Hand,
             Margin = new Padding(4),
+            UseMnemonic = false,
             UseVisualStyleBackColor = false
         };
         button.FlatAppearance.BorderSize = 0;
@@ -81,22 +82,22 @@ internal static class FormUi
             AllowUserToOrderColumns = false,
             ReadOnly = true,
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-            ColumnHeadersHeight = 36,
+            ColumnHeadersHeight = 38,
             ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             MultiSelect = false,
             RowHeadersVisible = false,
             RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing,
             EnableHeadersVisualStyles = false,
-            Font = BodyFont,
+            Font = new Font("Segoe UI", 9.5F),
             GridColor = Color.FromArgb(235, 235, 238)
         };
         grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
         {
             BackColor = DarkRed,
             ForeColor = Color.White,
-            Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-            Padding = new Padding(8),
+            Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+            Padding = new Padding(6, 4, 6, 4),
             SelectionBackColor = DarkRed
         };
         grid.DefaultCellStyle = new DataGridViewCellStyle
@@ -105,9 +106,9 @@ internal static class FormUi
             ForeColor = Ink,
             SelectionBackColor = Color.FromArgb(255, 235, 214),
             SelectionForeColor = Ink,
-            Padding = new Padding(8)
+            Padding = new Padding(6, 3, 6, 3)
         };
-        grid.RowTemplate.Height = 34;
+        grid.RowTemplate.Height = 36;
         return grid;
     }
 
@@ -204,7 +205,7 @@ internal static class FormUi
         {
             Text = "CHI NHÁNH DOKKI EPU",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 11.5F, FontStyle.Bold),
+            Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
             ForeColor = BrightGold, // Màu vàng hoàng kim nổi bật
             TextAlign = ContentAlignment.MiddleLeft,
             Margin = Padding.Empty
@@ -226,8 +227,11 @@ internal static class FormUi
         {
             ("Trang chủ / Tổng quan", "HOME"),
             ("Bàn & đặt bàn", "TABLE"),
+            ("Gọi món / Lập order", "ORDER"),
             ("Món ăn", "FOOD"),
-            ("Danh mục", "CATEGORY")
+            ("Danh mục", "CATEGORY"),
+            ("Hóa đơn", "INVOICES"),
+            ("Thống kê doanh thu", "REVENUE")
         };
         if (isAdmin)
         {
@@ -251,6 +255,7 @@ internal static class FormUi
                 Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
                 ForeColor = Color.White,
                 BackColor = isCurrent ? Red : DarkRed,
+                UseMnemonic = false,
                 Cursor = Cursors.Hand
             };
             button.FlatAppearance.BorderSize = 0;

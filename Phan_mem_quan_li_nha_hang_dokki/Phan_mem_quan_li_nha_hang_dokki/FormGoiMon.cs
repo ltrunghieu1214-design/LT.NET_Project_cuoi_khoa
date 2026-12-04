@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Drawing;
 using System.Globalization;
@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
+using Phan_mem_quan_li_nha_hang_dokki;
 
 namespace order
 {
@@ -27,22 +28,43 @@ namespace order
         private string _currentTenBan = "";
         private string _currentMaHD = "";
         private DataTable _dtAllMonAn = new DataTable();
+        private bool _isRefreshing = false;
 
         public FormGoiMon()
         {
             InitializeComponent();
             EnableDoubleBuffer(flpBanAn);
             EnableDoubleBuffer(flpThucDon);
+            FormClosed += (_, _) => DokkiStore.DataChanged -= RefreshFromDatabase;
         }
 
         private void FormGoiMon_Load(object? sender, EventArgs e)
         {
-            lblUser.Text = $"Thu ngân: {Session.HoTen} ({Session.ChucVu})   |   {DateTime.Now:dd/MM/yyyy}    ";
+            lblUser.Text = $"Thu ngân: {Session.TenDangNhap} ({Session.Quyen})   |   {DateTime.Now:dd/MM/yyyy}    ";
             cboKhuVuc.SelectedIndex = 0;
             cboTrangThaiBan.SelectedIndex = 0;
             LoadDanhMuc();
             LoadDanhSachMonAn();
             LoadDanhSachBan();
+            DokkiStore.DataChanged += RefreshFromDatabase;
+        }
+
+        private void RefreshFromDatabase()
+        {
+            if (_isRefreshing) return;
+            _isRefreshing = true;
+            try
+            {
+                LoadDanhMuc();
+                LoadDanhSachMonAn();
+                LoadDanhSachBan();
+                if (_currentSoBan != -1)
+                    LoadChiTietHoaDonCuaBan();
+            }
+            finally
+            {
+                _isRefreshing = false;
+            }
         }
 
         private void btnXemHoaDon_Click(object? sender, EventArgs e)
@@ -57,11 +79,15 @@ namespace order
         private void cboKhuVuc_SelectedIndexChanged(object? sender, EventArgs e) => LoadDanhSachBan();
         private void cboTrangThaiBan_SelectedIndexChanged(object? sender, EventArgs e) => LoadDanhSachBan();
         private void txtTimMon_TextChanged(object? sender, EventArgs e) => RenderMenuCards();
-        private void cboDanhMuc_SelectedIndexChanged(object? sender, EventArgs e) => RenderMenuCards();
+        private void cboDanhMuc_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (!_isRefreshing) RenderMenuCards();
+        }
 
         #region 1. LOAD DỮ LIỆU BÀN ĂN & THỰC ĐƠN TỪ SQL
         private void LoadDanhMuc()
         {
+            var selectedCategory = cboDanhMuc.SelectedItem?.ToString();
             DataTable dt = DataProvider.ExecuteQuery("SELECT TenDanhMuc FROM dbo.DanhMuc WHERE TrangThai = N'Đang phục vụ'");
             cboDanhMuc.Items.Clear();
             cboDanhMuc.Items.Add("Tất cả danh mục");
@@ -69,7 +95,7 @@ namespace order
             {
                 cboDanhMuc.Items.Add(row["TenDanhMuc"].ToString()!);
             }
-            cboDanhMuc.SelectedIndex = 0;
+            cboDanhMuc.SelectedItem = cboDanhMuc.Items.Contains(selectedCategory) ? selectedCategory : "Tất cả danh mục";
         }
 
         private void LoadDanhSachMonAn()
@@ -217,7 +243,8 @@ namespace order
                     new SqlParameter("@TrangThai", trangThaiMoi),
                     new SqlParameter("@SoBan", soBan)
                 });
-            LoadDanhSachBan();
+            if (!DokkiStore.TryRefreshFromDatabase(forceNotify: true))
+                LoadDanhSachBan();
         }
 
         private void RenderMenuCards()
@@ -403,14 +430,16 @@ namespace order
                 new SqlParameter("@MaMon", maMon),
                 new SqlParameter("@SoLuong", soLuongThayDoi),
                 new SqlParameter("@GhiChu", ghiChu),
-                new SqlParameter("@MaNV", Session.MaNV),
-                new SqlParameter("@ThuNgan", Session.HoTen)
+                new SqlParameter("@ThuNgan", Session.TenDangNhap)
             };
 
-            DataProvider.ExecuteNonQuery("EXEC dbo.sp_OrderMon @SoBan, @MaMon, @SoLuong, @GhiChu, @MaNV, @ThuNgan", p);
+            DataProvider.ExecuteNonQuery("EXEC dbo.sp_OrderMon @SoBan, @MaMon, @SoLuong, @GhiChu, @ThuNgan", p);
 
-            LoadChiTietHoaDonCuaBan();
-            LoadDanhSachBan();
+            if (!DokkiStore.TryRefreshFromDatabase(forceNotify: true))
+            {
+                LoadChiTietHoaDonCuaBan();
+                LoadDanhSachBan();
+            }
         }
 
         private void DgvOrder_CellContentClick(object? sender, DataGridViewCellEventArgs e)
@@ -490,8 +519,11 @@ namespace order
                 DataProvider.ExecuteNonQuery(sqlRecalc, new[] { new SqlParameter("@MaHD", _currentMaHD) });
             }
 
-            LoadChiTietHoaDonCuaBan();
-            LoadDanhSachBan();
+            if (!DokkiStore.TryRefreshFromDatabase(forceNotify: true))
+            {
+                LoadChiTietHoaDonCuaBan();
+                LoadDanhSachBan();
+            }
         }
 
         private void BtnBaoBep_Click(object? sender, EventArgs e)
@@ -554,6 +586,7 @@ namespace order
                     DataProvider.ExecuteNonQuery("UPDATE dbo.BanAn SET TrangThai = N'Đang phục vụ' WHERE SoBan = @BanMoi", new[] { new SqlParameter("@BanMoi", banMoi) });
 
                     ChonBan(banMoi, tenBanMoi, "");
+                    DokkiStore.TryRefreshFromDatabase(forceNotify: true);
                     MessageBox.Show($"Đã chuyển thành công sang {tenBanMoi}!", "Chuyển bàn", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }

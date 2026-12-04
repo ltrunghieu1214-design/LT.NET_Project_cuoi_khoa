@@ -99,6 +99,7 @@ namespace Phan_mem_quan_li_nha_hang_dokki
                 MessageBox.Show("Thêm nhân viên thành công!");
 
                 LoadNhanVien();
+                DokkiStore.NotifyChanged();
 
                 ClearForm();
             }
@@ -202,6 +203,7 @@ namespace Phan_mem_quan_li_nha_hang_dokki
                         {
                             MessageBox.Show("Cập nhật nhân viên thành công!");
                             LoadNhanVien();
+                            DokkiStore.NotifyChanged();
                             ClearForm();
                         }
                         else
@@ -257,6 +259,7 @@ namespace Phan_mem_quan_li_nha_hang_dokki
                             {
                                 MessageBox.Show("Xóa nhân viên thành công!");
                                 LoadNhanVien();
+                                DokkiStore.NotifyChanged();
                                 ClearForm();
                             }
                             else

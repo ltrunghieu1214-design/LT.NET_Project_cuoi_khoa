@@ -20,12 +20,12 @@ namespace Phan_mem_quan_li_nha_hang_dokki
             using SqlConnection conn = GetConnection();
             conn.Open();
             using SqlCommand cmd = new SqlCommand(
-                "SELECT TOP (8) HoTen, ChucVu, SoDienThoai FROM dbo.NhanVien ORDER BY HoTen", conn);
+                "SELECT HoTen, ChucVu, SoDienThoai FROM dbo.NhanVien ORDER BY HoTen", conn);
             using SqlDataReader reader = cmd.ExecuteReader();
             while (reader.Read())
             {
                 staff.Add(new DashboardStaffItem(
-                    reader.GetString(0),
+                    reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
                     reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
                     reader.IsDBNull(2) ? string.Empty : reader.GetString(2)));
             }

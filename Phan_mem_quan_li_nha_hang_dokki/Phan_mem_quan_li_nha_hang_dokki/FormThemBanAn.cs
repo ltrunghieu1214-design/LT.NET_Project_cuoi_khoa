@@ -26,9 +26,14 @@ public partial class FormThemBanAn : Form
 
     private void btnSave_Click(object? sender, EventArgs e)
     {
-        if (!int.TryParse(txtNumber.Text, out var number))
+        if (!int.TryParse(txtNumber.Text, out var number) || number <= 0)
         {
             MessageBox.Show("Số bàn không hợp lệ!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        if (DokkiStore.Tables.Any(t => t.Number == number))
+        {
+            MessageBox.Show($"Bàn số {number} đã tồn tại!", "Trùng số bàn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         var cap = (int)(cbCap.SelectedItem ?? 4);
