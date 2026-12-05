@@ -90,7 +90,7 @@ namespace Phan_mem_quan_li_nha_hang_dokki
             };
             var branch = new Label
             {
-                Text = "CHI NHÁNH DOKKI EPU",
+                Text = "DOKKI EPU",
                 Dock = DockStyle.Fill,
                 Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                 ForeColor = FormUi.BrightGold,

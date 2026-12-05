@@ -307,9 +307,9 @@ namespace order
                 StringFormat center = new StringFormat { Alignment = StringAlignment.Center };
                 StringFormat right = new StringFormat { Alignment = StringAlignment.Far };
 
-                g.DrawString("DOKKI BUFFET HÀ NỘI", fTitle, Brushes.Black, new RectangleF(left, y, width, 24), center); y += 22;
-                g.DrawString("Tầng 4 Vincom Center, Hà Nội", fSub, Brushes.Black, new RectangleF(left, y, width, 16), center); y += 15;
-                g.DrawString("Hotline: 1900 636 888", fSub, Brushes.Black, new RectangleF(left, y, width, 16), center); y += 22;
+                g.DrawString("DOKKI EPU", fTitle, Brushes.Black, new RectangleF(left, y, width, 24), center); y += 22;
+                g.DrawString("235 đường Hoàng Quốc Việt, phường Nghĩa Đô", fSub, Brushes.Black, new RectangleF(left, y, width, 16), center); y += 15;
+                g.DrawString("TP. Hà Nội", fSub, Brushes.Black, new RectangleF(left, y, width, 16), center); y += 22;
 
                 string tieuDePhieu = _selTrangThai == "Đã thanh toán" ? "HÓA ĐƠN THANH TOÁN (BẢN SAO)" : "PHIẾU TẠM TÍNH";
                 g.DrawString(tieuDePhieu, fBold, Brushes.Black, new RectangleF(left, y, width, 20), center); y += 22;

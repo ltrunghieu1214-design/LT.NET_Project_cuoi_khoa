@@ -264,7 +264,7 @@ internal static class FormUi
             y += 52;
         }
 
-        var user = Label($"●  {username} ({role})\n    Chi nhánh DOKKI EPU", 9.5F, FontStyle.Regular, Color.White);
+        var user = Label($"●  {username} ({role})\n    DOKKI EPU", 9.5F, FontStyle.Regular, Color.White);
         user.Location = new Point(14, nav.Height - 98);
         user.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
         var btnLogout = Button("Đăng xuất", Red, 232);
