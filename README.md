@@ -1,5 +1,6 @@
 <div align="center">
 
+  <img src="https://raw.githubusercontent.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa/main/logo.png/69f1922c-82ed-4eea-a00c-a4154e494e3c.webp" alt="Dokki EPU Logo" width="480" />
 
   <h1>Đồ án môn học: Phần mềm Quản lý Nhà hàng Dokki</h1>
   <p>Bài tập lớn / Đồ án cuối khóa môn Lập trình .NET — Nhóm sinh viên lớp D19QTANM1, Trường Đại học Điện lực (EPU).</p>
