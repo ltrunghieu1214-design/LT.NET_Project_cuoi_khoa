@@ -291,13 +291,20 @@ internal sealed class DashboardView : UserControl
             Margin = new Padding(0, 0, 10, 0),
             Padding = new Padding(12, 8, 12, 8)
         };
-        var titleLabel = FormUi.Label(title, 9F, FontStyle.Bold, FormUi.Muted);
-        titleLabel.Dock = DockStyle.Top;
-        titleLabel.Height = 25;
+        var titleLabel = new Label
+        {
+            Text = title,
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+            ForeColor = FormUi.Muted,
+            Dock = DockStyle.Top,
+            Height = 26,
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
+        };
         chart.Dock = DockStyle.Fill;
         panel.Controls.Add(chart);
         panel.Controls.Add(titleLabel);
-        titleLabel.BringToFront();
+        titleLabel.SendToBack();
         return panel;
     }
 

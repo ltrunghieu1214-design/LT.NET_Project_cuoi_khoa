@@ -173,42 +173,45 @@ internal static class FormUi
         var pnlBrand = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 100,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = Color.Transparent,
             Margin = Padding.Empty,
-            Padding = new Padding(6, 6, 6, 6)
+            Padding = new Padding(6, 6, 6, 10)
         };
 
         var brandLayout = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
             RowCount = 2,
             BackColor = Color.Transparent,
             Margin = Padding.Empty,
             Padding = Padding.Empty
         };
-        brandLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
-        brandLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        brandLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        brandLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var brand = new Label
         {
             Text = "DOKKI",
-            Dock = DockStyle.Fill,
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
             Font = new Font("Segoe UI", 28F, FontStyle.Bold),
             ForeColor = Color.White,
-            TextAlign = ContentAlignment.MiddleLeft,
             Margin = Padding.Empty
         };
 
         var branch = new Label
         {
             Text = "CHI NHÁNH DOKKI EPU",
-            Dock = DockStyle.Fill,
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
             Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
             ForeColor = BrightGold, // Màu vàng hoàng kim nổi bật
-            TextAlign = ContentAlignment.MiddleLeft,
-            Margin = Padding.Empty
+            Margin = new Padding(0, 4, 0, 0)
         };
 
         brandLayout.Controls.Add(brand, 0, 0);
