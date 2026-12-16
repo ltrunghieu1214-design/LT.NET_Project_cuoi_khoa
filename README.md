@@ -1,7 +1,10 @@
-# LT.NET_Project_cuoi_khoa
 <div align="center">
-  <img src="https://raw.githubusercontent.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa/main/logo.png/[TEN_FILE_ANH_CUA_BAN]" alt="Dokki EPU Logo" width="680" />
+
+  <!-- KÉO THẢ ẢNH LOGO TỪ MÁY TÍNH VÀO DÒNG TRỐNG NGAY DƯỚI ĐÂY -->
+
+
   <h1>🍲 DOKKI EPU - HỆ THỐNG QUẢN LÝ NHÀ HÀNG BUFFET</h1>
+  
   <p>
     <strong>Đồ án cuối khóa môn Lập trình .NET — Ứng dụng Desktop quản lý toàn diện quy trình vận hành nhà hàng</strong>
   </p>
@@ -72,5 +75,32 @@ Phan_mem_quan_li_nha_hang_dokki/
 ├── 📄 FormUi.cs                            # Thư viện tùy chỉnh giao diện (UI Helper)
 ├── 📄 DashboardView.cs & DashboardModels.cs # Màn hình tổng quan Dashboard
 └── 📄 DataProvider.cs & DatabaseHelper.cs  # Tầng kết nối & truy vấn SQL Server
-👥 Thành viên phát triểnSTTThành viênGitHubPhân hệ phụ trách01Lê Trung Hiếu@ltrunghieu1214-designQuản lý hệ thống, Đăng nhập, Nhân viên & Phân quyền02Phạm Gia Bảo@404-syntaxQuản lý thực đơn, Danh mục món ăn, Đặt bàn & Giao diện UI03Bùi Thanh Bình—Quản lý bán hàng, Gọi món, Hóa đơn K80 & Thống kê doanh thu🖼️ Giao diện minh họa💡 Mẹo: Sau khi tạo file README.md trên GitHub, bạn chỉ cần mở chế độ Edit và kéo thả ảnh chụp màn hình ứng dụng vào khu vực này để tự động hiển thị.Màn hình Đăng nhập & Tổng quanQuản lý Thực đơn & Bàn ănGọi món & Thanh toán Bill K80(Chèn ảnh Dashboard)(Chèn ảnh Thực đơn)(Chèn ảnh Hóa đơn)🚀 Hướng dẫn cài đặt1. Yêu cầu môi trườngVisual Studio 2022 / 2026 (cài đặt workload .NET desktop development).SQL Server (SQL Server Express, Developer hoặc LocalDB).2. Các bước chạy dự ánClone repository về máy:Bashgit clone [https://github.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa.git](https://github.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa.git)
-Khởi tạo cơ sở dữ liệu:Mở SQL Server Management Studio (SSMS) hoặc Visual Studio SQL Server Object Explorer.Chạy file script SQL trong thư mục Hieu - Quan li he thong để tạo bảng và dữ liệu mẫu.Kiểm tra chuỗi kết nối (ConnectionString) trong DatabaseHelper.cs / DataProvider.cs cho khớp với tên SQL Server trên máy của bạn.Biên dịch và khởi chạy:Mở file solution trong thư mục Phan_mem_quan_li_nha_hang_dokki.Nhấn Ctrl + Shift + B để Build Solution và nhấn F5 để chạy chương trình.
+
+## 👥 Thành viên phát triển
+
+| STT | Thành viên | GitHub | Phân hệ phụ trách |
+| :-: | :--- | :--- | :--- |
+| **01** | **Lê Trung Hiếu** | [@ltrunghieu1214-design](https://github.com/ltrunghieu1214-design) | Quản lý hệ thống, Đăng nhập, Nhân viên & Phân quyền |
+| **02** | **Phạm Gia Bảo** | [@404-syntax](https://github.com/404-syntax) | Quản lý thực đơn, Danh mục món ăn, Đặt bàn & Giao diện UI |
+| **03** | **Bùi Thanh Bình** | — | Quản lý bán hàng, Gọi món, Hóa đơn K80 & Thống kê doanh thu |
+
+---
+
+## 🖼️ Giao diện minh họa
+
+| Màn hình Đăng nhập & Tổng quan | Quản lý Thực đơn & Bàn ăn | Gọi món & Thanh toán Bill K80 |
+| :---: | :---: | :---: |
+| *(Kéo thả ảnh Dashboard vào đây)* | *(Kéo thả ảnh Thực đơn vào đây)* | *(Kéo thả ảnh Hóa đơn vào đây)* |
+
+---
+
+## 🚀 Hướng dẫn cài đặt
+
+### 1. Yêu cầu môi trường
+* **Visual Studio 2022 / 2026** (cài đặt workload *.NET desktop development*).
+* **SQL Server** (SQL Server Express, Developer hoặc LocalDB).
+
+### 2. Các bước chạy dự án
+1. **Clone repository về máy:**
+   ```bash
+   git clone https://github.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa.git
