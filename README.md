@@ -80,3 +80,6 @@
   <li><strong>Cài đặt cơ sở dữ liệu:</strong> Mở SQL Server Management Studio (SSMS), chạy file script SQL trong thư mục <code>Hieu - Quan li he thong</code>, sau đó kiểm tra lại chuỗi kết nối trong <code>DatabaseHelper.cs</code> / <code>DataProvider.cs</code> cho khớp với tên Server trên máy.</li>
   <li><strong>Chạy chương trình:</strong> Mở solution trong thư mục <code>Phan_mem_quan_li_nha_hang_dokki</code> bằng Visual Studio, nhấn <strong>Ctrl + Shift + B</strong> để build và nhấn <strong>F5</strong> để chạy.</li>
 </ol>
+<div align="center">
+  <sub>Được phát triển bởi Nhóm Đồ án .NET — Trường Đại học Điện lực (EPU) © 2026</sub>
+</div>
