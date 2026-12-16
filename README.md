@@ -1,6 +1,6 @@
 # LT.NET_Project_cuoi_khoa
 <div align="center">
-  <img src="./logo.png" alt="Dokki EPU Logo" width="680" />
+  <img src="https://raw.githubusercontent.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa/main/logo.png/[TEN_FILE_ANH_CUA_BAN]" alt="Dokki EPU Logo" width="680" />
   <h1>🍲 DOKKI EPU - HỆ THỐNG QUẢN LÝ NHÀ HÀNG BUFFET</h1>
   <p>
     <strong>Đồ án cuối khóa môn Lập trình .NET — Ứng dụng Desktop quản lý toàn diện quy trình vận hành nhà hàng</strong>
