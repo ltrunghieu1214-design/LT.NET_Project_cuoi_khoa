@@ -75,6 +75,7 @@ Phan_mem_quan_li_nha_hang_dokki/
 ├── 📄 FormUi.cs                            # Thư viện tùy chỉnh giao diện (UI Helper)
 ├── 📄 DashboardView.cs & DashboardModels.cs # Màn hình tổng quan Dashboard
 └── 📄 DataProvider.cs & DatabaseHelper.cs  # Tầng kết nối & truy vấn SQL Server
+---
 
 ## 👥 Thành viên phát triển
 
@@ -103,4 +104,4 @@ Phan_mem_quan_li_nha_hang_dokki/
 ### 2. Các bước chạy dự án
 1. **Clone repository về máy:**
    ```bash
-   git clone https://github.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa.git
+   git clone [https://github.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa.git](https://github.com/ltrunghieu1214-design/LT.NET_Project_cuoi_khoa.git)
